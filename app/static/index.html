@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI测试用例生成平台</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <!-- Prism.js for code highlighting -->
+    <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar: Project List -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="ri-robot-line"></i> TestHub AI</h2>
+                <button id="btn-new-project" class="btn btn-icon"><i class="ri-add-line"></i></button>
+            </div>
+            <div id="project-list" class="project-list">
+                <!-- Projects will be loaded here -->
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="content-header">
+                <h1 id="current-project-name">选择或创建一个项目</h1>
+                <div class="actions">
+                    <button id="btn-export" class="btn btn-secondary" disabled>
+                        <i class="ri-download-line"></i> 导出 Excel
+                    </button>
+                </div>
+            </header>
+
+            <div id="project-dashboard" class="dashboard hidden">
+                <!-- Upload Area -->
+                <section class="upload-section">
+                    <div id="drop-zone" class="drop-zone">
+                        <i class="ri-upload-cloud-2-line"></i>
+                        <p>点击或拖拽文件到此处上传 (PDF/Word)</p>
+                        <input type="file" id="file-input" hidden accept=".pdf,.docx">
+                    </div>
+                    <div id="upload-status" class="upload-status hidden">
+                        <span id="filename-display"></span>
+                        <div class="progress-bar"><div id="upload-progress"></div></div>
+                    </div>
+                </section>
+
+                <!-- Generation Settings -->
+                <section class="config-section">
+                    <div class="form-group">
+                        <label>用例数量</label>
+                        <select id="case-count">
+                            <option value="5">5 条</option>
+                            <option value="10" selected>10 条</option>
+                            <option value="20">20 条</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>测试类型</label>
+                        <div class="radio-group">
+                            <label><input type="radio" name="test-type" value="function" checked> 功能</label>
+                            <label><input type="radio" name="test-type" value="boundary"> 边界</label>
+                            <label><input type="radio" name="test-type" value="abnormal"> 异常</label>
+                            <label><input type="radio" name="test-type" value="mixed"> 混合</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="sync-automation"> 同步生成 UI 脚本
+                        </label>
+                    </div>
+                    <button id="btn-generate" class="btn btn-primary">
+                        <i class="ri-magic-line"></i> 开始生成
+                    </button>
+                </section>
+
+                <!-- Task Progress -->
+                <section id="task-progress-section" class="task-progress hidden">
+                    <div class="progress-info">
+                        <span id="task-status-text">正在生成...</span>
+                        <span id="task-percentage">0%</span>
+                    </div>
+                    <div class="progress-bar"><div id="task-progress-bar"></div></div>
+                </section>
+
+                <!-- Case List -->
+                <section class="case-section">
+                    <div class="section-header">
+                        <h3>测试用例列表</h3>
+                    </div>
+                    <div class="table-container">
+                        <table id="case-table">
+                            <thead>
+                                <tr>
+                                    <th>编号</th>
+                                    <th>标题</th>
+                                    <th>类型</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="case-list-body">
+                                <!-- Cases will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="pagination" class="pagination"></div>
+                </section>
+            </div>
+
+            <!-- Welcome Screen -->
+            <div id="welcome-screen" class="welcome-screen">
+                <i class="ri-survey-line"></i>
+                <p>请在左侧选择项目开始生成测试用例</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="modal-project" class="modal hidden">
+        <div class="modal-content">
+            <h3>创建新项目</h3>
+            <input type="text" id="input-project-name" placeholder="项目名称">
+            <textarea id="input-project-desc" placeholder="项目描述"></textarea>
+            <div class="modal-actions">
+                <button id="btn-cancel-project" class="btn">取消</button>
+                <button id="btn-save-project" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-edit-case" class="modal hidden">
+        <div class="modal-content wide">
+            <h3>编辑测试用例</h3>
+            <div class="form-group">
+                <label>标题</label>
+                <input type="text" id="edit-case-title">
+            </div>
+            <div class="form-group">
+                <label>前置条件</label>
+                <textarea id="edit-case-precondition"></textarea>
+            </div>
+            <div class="form-group">
+                <label>测试步骤 (每行一个步骤)</label>
+                <textarea id="edit-case-steps" rows="5"></textarea>
+            </div>
+            <div class="form-group">
+                <label>预期结果</label>
+                <textarea id="edit-case-expected"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button id="btn-cancel-edit" class="btn">取消</button>
+                <button id="btn-save-edit" class="btn btn-primary">更新</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-view-code" class="modal hidden">
+        <div class="modal-content wide">
+            <h3>自动化脚本预览</h3>
+            <pre class="line-numbers"><code id="code-preview" class="language-python"></code></pre>
+            <div class="modal-actions">
+                <button id="btn-copy-code" class="btn btn-secondary">复制代码</button>
+                <button id="btn-close-code" class="btn btn-primary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

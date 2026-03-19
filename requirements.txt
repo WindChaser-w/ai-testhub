@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+sqlalchemy
+pymysql
+python-multipart
+python-dotenv
+pdfplumber
+python-docx
+openai
+pandas
+openpyxl
+jinja2
+aiofiles
+pydantic-settings
